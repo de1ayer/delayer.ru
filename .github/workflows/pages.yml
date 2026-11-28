@@ -20,14 +20,14 @@ jobs:
       - name: Validate static app
         run: |
           python3 -m unittest discover -s tests -v
-          node --test tests/rules.test.mjs
+          node --test tests/rules.test.mjs tests/about.test.mjs
           node --check src/app.mjs
           node --check src/rules.mjs
       - name: Stage Pages artifact
         run: |
           mkdir -p _site
           cp index.html styles.css arcade.css _site/
-          cp -R src assets _site/
+          cp -R src assets about _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

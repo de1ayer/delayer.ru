@@ -78,6 +78,26 @@ export function kiteSpeed(width) {
   return Math.max(740, width * 1.35);
 }
 
+export function pointerKitePosition(width, pointerX) {
+  if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(pointerX)) throw new RangeError('width and pointerX must be finite; width must be positive');
+  return Math.max(24, Math.min(width - 24, pointerX));
+}
+
+export function moveKite(currentX, width, seconds, direction) {
+  if (![currentX, width, seconds, direction].every(Number.isFinite) || width <= 0 || seconds < 0) throw new RangeError('invalid kite movement input');
+  return pointerKitePosition(width, currentX + Math.sign(direction) * kiteSpeed(width) * seconds);
+}
+
+export function threatTuning(waveLength) {
+  if (!Number.isInteger(waveLength) || waveLength < 1) throw new RangeError('waveLength must be a positive integer');
+  const speedMultiplier = 1.5;
+  return {
+    spawnInterval: 42 / waveLength,
+    verticalSpeed: {normalMin: 45 * speedMultiplier, normalMax: 69 * speedMultiplier, critical: 165 * speedMultiplier},
+    criticalHorizontalSpeed: 55 * speedMultiplier,
+  };
+}
+
 export function projectileVelocity(angle = 0, speed = 520) {
   if (!Number.isFinite(angle) || !Number.isFinite(speed) || speed <= 0) throw new RangeError('angle must be finite and speed positive');
   return {vx: Math.sin(angle) * speed, vy: -Math.cos(angle) * speed};

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {waveCount, chooseWave, isCriticalPixel, outcomeAfterMiss, formatClock, kiteSpeed} from '../src/rules.mjs';
+import {waveCount, chooseWave, isCriticalPixel, outcomeAfterMiss, formatClock, kiteSpeed, moveKite, pointerKitePosition, threatTuning} from '../src/rules.mjs';
 const records = [
   {id:'CVE-2022-00001', cvss:{score:9.8}},
   {id:'CVE-2022-00002', cvss:{score:8.1}},
@@ -68,4 +68,26 @@ test('critical target is guaranteed in a wave when the source year contains one'
   const critical = {id:'CVE-2022-99999', cvss:{score:9.8}};
   const chosen = chooseWave([...records, critical], 1, 17);
   assert.ok(chosen.some((item) => item.id === critical.id));
+});
+
+test('touch and pointer input place the kite inside the playfield', () => {
+  assert.equal(pointerKitePosition(390, 5), 24);
+  assert.equal(pointerKitePosition(390, 200), 200);
+  assert.equal(pointerKitePosition(390, 500), 366);
+  assert.equal(moveKite(195, 390, 0.25, -1), 24);
+  assert.equal(moveKite(195, 390, 0.25, 1), 366);
+});
+
+test('keyboard movement remains responsive and bounded', () => {
+  assert.equal(moveKite(195, 390, 0.1, -1), 121);
+  assert.equal(moveKite(195, 390, 0.1, 1), 269);
+});
+
+test('initial wave target pacing is faster and leaves the full 60-second wave reachable', () => {
+  const pacing = threatTuning(24);
+  assert.equal(pacing.spawnInterval, 42 / 24);
+  assert.equal(pacing.verticalSpeed.normalMin, 67.5);
+  assert.equal(pacing.verticalSpeed.normalMax, 103.5);
+  assert.equal(pacing.verticalSpeed.critical, 247.5);
+  assert.ok((24 - 1) * pacing.spawnInterval < 60);
 });
