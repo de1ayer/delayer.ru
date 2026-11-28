@@ -3,3 +3,5 @@ data/raw/
 raw-input/
 verify-build/
 *.zip
+__pycache__/
+*.py[cod]
