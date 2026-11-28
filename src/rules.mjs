@@ -92,18 +92,36 @@ export function threatTuning(waveLength) {
   if (!Number.isInteger(waveLength) || waveLength < 1) throw new RangeError('waveLength must be a positive integer');
   const speedMultiplier = 1.5;
   return {
-    spawnInterval: 42 * 0.8 / waveLength,
+    spawnInterval: 60 / waveLength,
     densityMultiplier: 1.25,
     verticalSpeed: {normalMin: 45 * speedMultiplier, normalMax: 69 * speedMultiplier, critical: 165 * speedMultiplier},
     criticalHorizontalSpeed: 55 * speedMultiplier,
   };
 }
 
+export function scheduledWaveCount(currentCount) {
+  if (!Number.isInteger(currentCount) || currentCount < 1) throw new RangeError('currentCount must be a positive integer');
+  return Math.max(60, Math.ceil(currentCount * 60 / (42 * 0.8)));
+}
+
+export function buildWaveQueue(records, scheduledCount, seed = 1) {
+  if (!Array.isArray(records) || !Number.isInteger(scheduledCount) || scheduledCount < 1) throw new TypeError('invalid wave queue input');
+  if (!records.length) return [];
+  const needed = Math.ceil(scheduledCount * 1.2);
+  const sample = chooseWave(records, Math.min(scheduledCount, records.length), seed);
+  return Array.from({length: needed}, (_, index) => sample[index % sample.length]);
+}
+
+export function spawnTimes(scheduledCount) {
+  if (!Number.isInteger(scheduledCount) || scheduledCount < 1) throw new RangeError('scheduledCount must be a positive integer');
+  return Array.from({length: scheduledCount}, (_, index) => index * 60 / scheduledCount);
+}
+
 export function yearTier(year) {
   if (!Number.isInteger(year)) throw new TypeError('year must be an integer');
-  if (year < 2022) return {color:'#80ed99', cubes:1};
-  if (year <= 2024) return {color:'#f9c74f', cubes:2};
-  return {color:'#ef476f', cubes:3};
+  if (year < 2022) return {color:'#00d084'};
+  if (year <= 2024) return {color:'#ffe66d'};
+  return {color:'#ff4d6d'};
 }
 
 export function impactEffectFrame(effect, now, duration = 360) {

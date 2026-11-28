@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {waveCount, chooseWave, isCriticalPixel, outcomeAfterMiss, formatClock, kiteSpeed, moveKite, pointerKitePosition, threatTuning, yearTier, impactEffectFrame} from '../src/rules.mjs';
+import {waveCount, chooseWave, isCriticalPixel, outcomeAfterMiss, formatClock, kiteSpeed, moveKite, pointerKitePosition, threatTuning, yearTier, impactEffectFrame, scheduledWaveCount, buildWaveQueue, spawnTimes} from '../src/rules.mjs';
 const records = [
   {id:'CVE-2022-00001', cvss:{score:9.8}},
   {id:'CVE-2022-00002', cvss:{score:8.1}},
@@ -85,7 +85,7 @@ test('keyboard movement remains responsive and bounded', () => {
 
 test('initial wave target pacing is faster and leaves the full 60-second wave reachable', () => {
   const pacing = threatTuning(24);
-  assert.equal(pacing.spawnInterval, 42 * 0.8 / 24);
+  assert.equal(pacing.spawnInterval, 60 / 24);
   assert.equal(pacing.densityMultiplier, 1.25);
   assert.equal(pacing.verticalSpeed.normalMin, 67.5);
   assert.equal(pacing.verticalSpeed.normalMax, 103.5);
@@ -94,11 +94,47 @@ test('initial wave target pacing is faster and leaves the full 60-second wave re
 });
 
 test('year tier marks distinct publication eras independently of CVSS', () => {
-  assert.deepEqual(yearTier(2021), {color:'#80ed99', cubes:1});
-  assert.deepEqual(yearTier(2022), {color:'#f9c74f', cubes:2});
-  assert.deepEqual(yearTier(2024), {color:'#f9c74f', cubes:2});
-  assert.deepEqual(yearTier(2025), {color:'#ef476f', cubes:3});
-  assert.deepEqual(yearTier(2026), {color:'#ef476f', cubes:3});
+  assert.deepEqual(yearTier(2021), {color:'#00d084'});
+  assert.deepEqual(yearTier(2022), {color:'#ffe66d'});
+  assert.deepEqual(yearTier(2024), {color:'#ffe66d'});
+  assert.deepEqual(yearTier(2025), {color:'#ff4d6d'});
+  assert.deepEqual(yearTier(2026), {color:'#ff4d6d'});
+  assert.notDeepEqual(yearTier(2021).color, '#80ed99');
+  assert.notDeepEqual(yearTier(2022).color, '#f9c74f');
+  assert.notDeepEqual(yearTier(2025).color, '#ef476f');
+});
+
+test('every standard round has scheduled spawns through 60s and a 20 percent queue reserve', () => {
+  const required = scheduledWaveCount(24);
+  const queue = buildWaveQueue(records, required, 2022);
+  const times = spawnTimes(required);
+  assert.equal(required, 60);
+  assert.equal(queue.length, 72);
+  assert.ok(queue.length >= Math.ceil(required * 1.2));
+  assert.equal(times.length, required);
+  assert.equal(times[0], 0);
+  assert.ok(times.at(-1) < 60 && times.at(-1) >= 59);
+  assert.ok(times.every((time, index) => index === 0 || time - times[index - 1] <= 1));
+  assert.ok(new Set(queue.map((item) => item.id)).size < queue.length, 'scarce years reuse source CVEs without mutating them');
+});
+
+test('high-volume years retain their existing event rate and receive reserve', () => {
+  const required = scheduledWaveCount(88);
+  const queue = buildWaveQueue(records, required, 2026);
+  assert.equal(required, 158);
+  assert.equal(queue.length, 190);
+  assert.ok(required / 60 >= 88 / (42 * 0.8));
+  assert.ok(spawnTimes(required).at(-1) < 60);
+});
+
+test('bundled year schedules never lower the previous appearance rate', () => {
+  const index = JSON.parse(readFileSync(new URL('../assets/cve/index.json', import.meta.url), 'utf8'));
+  const baseline = index.years.find((row) => row.year === index.baselineYear).totalPublished;
+  for (const year of index.years) {
+    const current = waveCount(year.totalPublished, baseline);
+    const scheduled = scheduledWaveCount(current);
+    assert.ok(scheduled / 60 >= current / (42 * 0.8), `${year.year} appearance rate must be preserved`);
+  }
 });
 
 test('rack impact animation has a short bounded lifetime', () => {

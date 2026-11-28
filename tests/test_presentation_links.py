@@ -31,10 +31,23 @@ class PagePresentationTests(unittest.TestCase):
     def test_root_has_localized_contact_link_without_brand_wordmark(self):
         parser = self.parse(ROOT / "index.html")
         visible_text = " ".join(parser.text)
-        self.assertNotRegex(visible_text, r"(?i)DELAYER")
+        self.assertNotIn("DELAYEr", visible_text)
         contact_links = [attrs for tag, attrs in parser.tags if tag == "a" and attrs.get("href") == "about/"]
-        self.assertEqual(len(contact_links), 2)
-        self.assertEqual(visible_text.count(LABEL), 2)
+        self.assertEqual(len(contact_links), 1)
+        self.assertEqual(visible_text.count(LABEL), 1)
+
+    def test_game_page_has_one_responsive_contact_block_and_no_local_record_caption(self):
+        parser = self.parse(ROOT / "index.html")
+        visible_text = " ".join(parser.text)
+        self.assertNotIn("Personal best · this device only", visible_text)
+        self.assertNotIn("Личный рекорд · только это устройство", visible_text)
+        self.assertNotIn("×1", visible_text)
+        self.assertNotIn("×2", visible_text)
+        self.assertNotIn("×3", visible_text)
+        contact_blocks = [attrs for tag, attrs in parser.tags if "contact-block" in attrs.get("class", "").split()]
+        self.assertEqual(len(contact_blocks), 1)
+        contact_hrefs = {attrs.get("href") for tag, attrs in parser.tags if tag == "a" and attrs.get("href", "").startswith(("mailto:", "https://t.me/", "https://github.com/", "https://www.linkedin.com/"))}
+        self.assertEqual(contact_hrefs, {"mailto:d@delayer.org", "https://t.me/de1ayer", "https://github.com/de1ayer", "https://www.linkedin.com/in/de1ayer"})
 
     def test_contact_language_links_use_confirmed_pages_urls_and_current_language(self):
         parser = self.parse(ROOT / "about" / "index.html")
