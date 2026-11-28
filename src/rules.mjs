@@ -43,6 +43,12 @@ export function chooseWave(records, count, seed = 1) {
     const take = Math.min(row.floor, groups[row.key].length);
     selected.push(...seededOrder(groups[row.key], seed, row.key).slice(0, take));
   }
+  const criticalPool = seededOrder(records.filter(isCriticalPixel), seed, 'critical-target');
+  if (count > 0 && criticalPool.length && !selected.some(isCriticalPixel)) {
+    const replaceAt = selected.findIndex((item) => !isCriticalPixel(item));
+    if (replaceAt >= 0) selected[replaceAt] = criticalPool[0];
+    else selected.push(criticalPool[0]);
+  }
   if (selected.length < Math.min(count, records.length)) {
     const used = new Set(selected.map((item) => item.id));
     selected.push(...seededOrder(records.filter((item) => !used.has(item.id)), seed, 'overflow').slice(0, Math.min(count, records.length) - selected.length));
@@ -52,6 +58,29 @@ export function chooseWave(records, count, seed = 1) {
 
 export function isCriticalPixel(record) {
   return record?.cvss?.score >= 9.5;
+}
+
+export function createServerHealth(count = 10, maxHp = 10) {
+  if (!Number.isInteger(count) || count < 1 || !Number.isInteger(maxHp) || maxHp < 1) throw new RangeError('count and maxHp must be positive integers');
+  return Array.from({length: count}, (_, index) => ({index, hp: maxHp, maxHp}));
+}
+
+export function damageServer(servers, index, amount = 1) {
+  if (!Array.isArray(servers) || !Number.isInteger(index) || !Number.isFinite(amount) || amount < 0) throw new TypeError('invalid server damage input');
+  const server = servers[index];
+  if (!server) return null;
+  server.hp = Math.max(0, server.hp - amount);
+  return server.hp;
+}
+
+export function kiteSpeed(width) {
+  if (!Number.isFinite(width) || width <= 0) throw new RangeError('width must be positive and finite');
+  return Math.max(740, width * 1.35);
+}
+
+export function projectileVelocity(angle = 0, speed = 520) {
+  if (!Number.isFinite(angle) || !Number.isFinite(speed) || speed <= 0) throw new RangeError('angle must be finite and speed positive');
+  return {vx: Math.sin(angle) * speed, vy: -Math.cos(angle) * speed};
 }
 
 export function formatClock(seconds) {

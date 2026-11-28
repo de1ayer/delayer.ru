@@ -36,13 +36,14 @@ class BuiltAssetTests(unittest.TestCase):
 
     def test_client_only_fetches_local_cve_assets_and_mobile_layout_is_stacked(self):
         app = (ROOT / 'src/app.mjs').read_text()
-        css = (ROOT / 'styles.css').read_text()
+        css = (ROOT / 'styles.css').read_text() + (ROOT / 'arcade.css').read_text()
         urls = re.findall(r"fetch\(['\"]([^'\"]+)", app)
         self.assertEqual(urls, ['assets/cve/index.json'])
-        self.assertNotRegex(app, r'https?://|nvd\.nist\.gov|cve\.org')
+        self.assertNotRegex(app, r"fetch\([^)]*https?://|fetch\([^)]*(?:nvd\.nist\.gov|cve\.org)")
+        self.assertIn("https://www.cve.org/CVERecord?id=", app)
         self.assertIn('assets/cve/${yr}.json', app)
-        self.assertIn('@media(max-width:760px)', css)
-        self.assertIn('flex-direction:column', css)
+        self.assertIn('@media(max-width:480px)', css)
+        self.assertIn('grid-template-columns:1fr', css)
         self.assertIn('contact-placeholder', css)
 
 
