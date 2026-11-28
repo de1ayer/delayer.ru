@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {waveCount, chooseWave, isCriticalPixel, outcomeAfterMiss, formatClock, kiteSpeed, moveKite, pointerKitePosition, threatTuning, impactEffectFrame, scheduledWaveCount, buildWaveQueue, spawnTimes, createServerHealth, damageServer} from '../src/rules.mjs';
+import {waveCount, chooseWave, isCriticalPixel, outcomeAfterMiss, formatClock, kiteSpeed, moveKite, pointerKitePosition, threatTuning, impactEffectFrame, scheduledWaveCount, buildWaveQueue, spawnTimes, createServerHealth, damageServer, missedThreatDamage, indicatorColor} from '../src/rules.mjs';
 const records = [
   {id:'CVE-2022-00001', cvss:{score:9.8}},
   {id:'CVE-2022-00002', cvss:{score:8.1}},
@@ -119,9 +119,44 @@ test('target year remains selectable but year and cube tier markers are absent f
 test('only a missed CVE applies its numeric CVSS to a rack, never a player shot', () => {
   const app = readFileSync(new URL('../src/app.mjs', import.meta.url), 'utf8');
   assert.equal((app.match(/damageServer\(/g) || []).length, 1);
-  assert.match(app, /damageServer\(servers,rack,Number\.isFinite\(t\.record\.cvss\?\.score\)\?t\.record\.cvss\.score:0\)/);
+  assert.match(app, /damageServer\(servers,rack,missedThreatDamage\(t\.record\)\)/);
   assert.match(app, /if\(health===0\)\{endGame\(\);return;\}/);
-  assert.match(app, /function drawRack\(x,y,rw,rh,index\)\{if\(servers\[index\]\.destroyed\)return;/);
+  assert.match(app, /function drawRack\(x,y,rw,rh,index,now\)\{if\(servers\[index\]\.destroyed\)return;/);
+});
+
+test('a missed blue CVE target deals its numeric CVSS damage to the reached rack', () => {
+  const blueTarget = {id:'CVE-2022-00003', cvss:{score:5.0}};
+  const racks = createServerHealth(10);
+  const damage = missedThreatDamage(blueTarget);
+  damageServer(racks, 4, damage);
+  assert.equal(damage, 5);
+  assert.equal(racks[4].hp, 5);
+  assert.equal(racks[3].hp, 10);
+});
+
+test('missed CVEs preserve fractional CVSS and player shots have no rack damage path', () => {
+  assert.equal(missedThreatDamage({cvss:{score:7.5}}), 7.5);
+  assert.equal(missedThreatDamage({cvss:null}), 0);
+  const app = readFileSync(new URL('../src/app.mjs', import.meta.url), 'utf8');
+  assert.equal((app.match(/damageServer\(/g) || []).length, 1);
+  assert.match(app, /missedThreatDamage\(t\.record\)/);
+});
+
+test('rack indicators blink at different rates and all turn red during hit feedback', () => {
+  const rack = createServerHealth(1)[0];
+  const samples = [0, 100, 200, 300, 400, 500, 600, 700, 800, 900];
+  assert.notDeepEqual(samples.map(now => indicatorColor(rack, 0, now)), samples.map(now => indicatorColor(rack, 1, now)));
+  rack.hitUntil = 1200;
+  assert.ok([0, 1, 2, 3].every(index => indicatorColor(rack, index, 1100) === '#fb7185'));
+  assert.notEqual(indicatorColor(rack, 0, 1300), '#fb7185');
+});
+
+test('targets carry visible charges, share impact feedback, and cables attach to non-neighbor racks', () => {
+  const app = readFileSync(new URL('../src/app.mjs', import.meta.url), 'utf8');
+  assert.match(app, /pixelRect\(t\.x\+t\.r\*\.42,t\.y-4,9,7,'#d62828'\)/);
+  assert.match(app, /impacts\.push\(\{startedAt:now,x:t\.x,y:t\.y\}\)/);
+  assert.match(app, /const cablePairs=\[\[0,3\],\[1,6\],\[2,8\],\[4,9\],\[5,7\]\]/);
+  assert.match(app, /ctx\.arc\(px,py,3,0,Math\.PI\*2\)/);
 });
 
 test('every standard round has scheduled spawns through 60s and a 20 percent queue reserve', () => {

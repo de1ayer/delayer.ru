@@ -75,6 +75,19 @@ export function damageServer(servers, index, amount = 1) {
   return server.hp;
 }
 
+export function missedThreatDamage(record) {
+  const score = record?.cvss?.score;
+  return Number.isFinite(score) && score > 0 ? score : 0;
+}
+
+export function indicatorColor(server, indicatorIndex, now) {
+  if (!server || !Number.isInteger(indicatorIndex) || indicatorIndex < 0 || !Number.isFinite(now)) throw new TypeError('invalid indicator input');
+  if (now < (server.hitUntil || 0)) return '#fb7185';
+  const period = 360 + indicatorIndex * 170;
+  const phase = ((now + indicatorIndex * 137) % period) / period;
+  return phase < 0.56 ? '#a3e635' : '#34445c';
+}
+
 export function kiteSpeed(width) {
   if (!Number.isFinite(width) || width <= 0) throw new RangeError('width must be positive and finite');
   return Math.max(740, width * 1.35);
