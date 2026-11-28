@@ -8,8 +8,8 @@ const approvedLinks = new Set([
   'https://t.me/de1ayer',
   'https://github.com/de1ayer',
   'https://www.linkedin.com/in/de1ayer',
-  'https://delayer.org/about/',
-  'https://delayer.ru/about/',
+  'https://de1ayer.github.io/delayer.org/about/',
+  'https://de1ayer.github.io/delayer.ru/about/',
   './styles.css',
   '../',
 ]);
@@ -43,8 +43,8 @@ test(`${language} contact page keeps approved copy, links, and project-site reso
     const document = {getElementById: (id) => nodes[id], querySelector: () => ({})};
     runInNewContext(script, {location: {hostname, pathname}, document});
     const pagesRoot = hostname.endsWith('github.io');
-    assert.equal(nodes['en-link'].href, pagesRoot ? '/delayer.org/about/' : 'https://delayer.org/about/');
-    assert.equal(nodes['ru-link'].href, pagesRoot ? '/delayer.ru/about/' : 'https://delayer.ru/about/');
+    assert.equal(nodes['en-link'].href, 'https://de1ayer.github.io/delayer.org/about/');
+    assert.equal(nodes['ru-link'].href, 'https://de1ayer.github.io/delayer.ru/about/');
     assert.equal(nodes['game-link'].href, `${expectedBase}/` || '/');
   }
 });

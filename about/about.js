@@ -6,5 +6,5 @@ document.getElementById('ru-link').href = languagePath('delayer.ru');
 document.getElementById('game-link').href = `${base}/`;
 document.querySelector('.home').href = `${base}/`;
 function languagePath(project) {
-  return projectSite ? `/${project}/about/` : `https://${project}/about/`;
+  return `https://de1ayer.github.io/${project}/about/`;
 }
