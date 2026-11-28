@@ -53,11 +53,15 @@ test('server damage is isolated and clamped to each rack own hit points', async 
   damageServer(racks, 3, 99);
   assert.equal(racks[3].hp, 0);
 });
-test('projectile velocity is immutable aim direction and keyboard fire is vertical', async () => {
-  const {projectileVelocity} = await import('../src/rules.mjs');
-  assert.deepEqual(projectileVelocity(0), {vx:0, vy:-520});
-  const diagonal = projectileVelocity(Math.PI / 4);
-  assert.ok(diagonal.vx > 0 && diagonal.vy < 0);
+test('projectile aim rejects targets at or below the kite and only aims upward', async () => {
+  const {aimAngle, projectileVelocity} = await import('../src/rules.mjs');
+  assert.equal(aimAngle(100, 300, 120, 340), null);
+  assert.equal(aimAngle(100, 300, 120, 300), null);
+  const angle = aimAngle(100, 300, 120, 200);
+  assert.ok(angle !== null);
+  const velocity = projectileVelocity(angle);
+  assert.ok(velocity.vy < 0);
+  assert.ok(aimAngle(100, 300, 80, 200) < 0);
 });
 test('kite traverses the scene within one second at desktop and mobile widths', () => {
   for (const width of [390, 768, 1280, 1920]) assert.ok(width / kiteSpeed(width) <= 1);
@@ -151,11 +155,13 @@ test('rack indicators blink at different rates and all turn red during hit feedb
   assert.notEqual(indicatorColor(rack, 0, 1300), '#fb7185');
 });
 
-test('targets carry visible charges, share impact feedback, and cables attach to non-neighbor racks', () => {
+test('targets carry a centered hanging charge and nested thin orthogonal cables avoid crossing routes', () => {
   const app = readFileSync(new URL('../src/app.mjs', import.meta.url), 'utf8');
-  assert.match(app, /pixelRect\(t\.x\+t\.r\*\.42,t\.y-4,9,7,'#d62828'\)/);
-  assert.match(app, /impacts\.push\(\{startedAt:now,x:t\.x,y:t\.y\}\)/);
-  assert.match(app, /const cablePairs=\[\[0,3\],\[1,6\],\[2,8\],\[4,9\],\[5,7\]\]/);
+  assert.match(app, /pixelRect\(t\.x-1,t\.y\+t\.r-1,3,10,'#c0a777'\)/);
+  assert.match(app, /pixelRect\(t\.x-4,t\.y\+t\.r\+9,9,7,'#d62828'\)/);
+  assert.match(app, /const cablePairs=\[\[0,9\],\[1,8\],\[2,7\],\[3,6\],\[4,5\]\]/);
+  assert.match(app, /bend=ground-8-\(cablePairs\.length-c-1\)\*5/);
+  assert.match(app, /ctx\.lineWidth=1;ctx\.beginPath\(\);ctx\.moveTo\(ax,ay\);ctx\.lineTo\(ax,bend\);ctx\.lineTo\(bx,bend\);ctx\.lineTo\(bx,by\);ctx\.stroke\(\)/);
   assert.match(app, /ctx\.arc\(px,py,3,0,Math\.PI\*2\)/);
 });
 

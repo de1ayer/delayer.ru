@@ -140,6 +140,13 @@ export function impactEffectFrame(effect, now, duration = 360) {
   return {progress: age / duration, x: effect.x, y: effect.y};
 }
 
+export function aimAngle(originX, originY, targetX, targetY) {
+  if (![originX, originY, targetX, targetY].every(Number.isFinite)) throw new TypeError('aim coordinates must be finite');
+  const rise = originY - targetY;
+  if (rise <= 0) return null;
+  return Math.atan2(targetX - originX, rise);
+}
+
 export function projectileVelocity(angle = 0, speed = 520) {
   if (!Number.isFinite(angle) || !Number.isFinite(speed) || speed <= 0) throw new RangeError('angle must be finite and speed positive');
   return {vx: Math.sin(angle) * speed, vy: -Math.cos(angle) * speed};
