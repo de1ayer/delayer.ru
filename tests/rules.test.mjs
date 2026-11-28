@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {waveCount, chooseWave, isCriticalPixel, outcomeAfterMiss, formatClock, kiteSpeed, moveKite, pointerKitePosition, threatTuning} from '../src/rules.mjs';
+import {waveCount, chooseWave, isCriticalPixel, outcomeAfterMiss, formatClock, kiteSpeed, moveKite, pointerKitePosition, threatTuning, yearTier, impactEffectFrame} from '../src/rules.mjs';
 const records = [
   {id:'CVE-2022-00001', cvss:{score:9.8}},
   {id:'CVE-2022-00002', cvss:{score:8.1}},
@@ -85,9 +85,24 @@ test('keyboard movement remains responsive and bounded', () => {
 
 test('initial wave target pacing is faster and leaves the full 60-second wave reachable', () => {
   const pacing = threatTuning(24);
-  assert.equal(pacing.spawnInterval, 42 / 24);
+  assert.equal(pacing.spawnInterval, 42 * 0.8 / 24);
+  assert.equal(pacing.densityMultiplier, 1.25);
   assert.equal(pacing.verticalSpeed.normalMin, 67.5);
   assert.equal(pacing.verticalSpeed.normalMax, 103.5);
   assert.equal(pacing.verticalSpeed.critical, 247.5);
   assert.ok((24 - 1) * pacing.spawnInterval < 60);
+});
+
+test('year tier marks distinct publication eras independently of CVSS', () => {
+  assert.deepEqual(yearTier(2021), {color:'#80ed99', cubes:1});
+  assert.deepEqual(yearTier(2022), {color:'#f9c74f', cubes:2});
+  assert.deepEqual(yearTier(2024), {color:'#f9c74f', cubes:2});
+  assert.deepEqual(yearTier(2025), {color:'#ef476f', cubes:3});
+  assert.deepEqual(yearTier(2026), {color:'#ef476f', cubes:3});
+});
+
+test('rack impact animation has a short bounded lifetime', () => {
+  assert.deepEqual(impactEffectFrame({startedAt:100, x:20, y:30}, 100), {progress:0, x:20, y:30});
+  assert.ok(impactEffectFrame({startedAt:100, x:20, y:30}, 280).progress > 0);
+  assert.equal(impactEffectFrame({startedAt:100, x:20, y:30}, 460), null);
 });

@@ -92,10 +92,25 @@ export function threatTuning(waveLength) {
   if (!Number.isInteger(waveLength) || waveLength < 1) throw new RangeError('waveLength must be a positive integer');
   const speedMultiplier = 1.5;
   return {
-    spawnInterval: 42 / waveLength,
+    spawnInterval: 42 * 0.8 / waveLength,
+    densityMultiplier: 1.25,
     verticalSpeed: {normalMin: 45 * speedMultiplier, normalMax: 69 * speedMultiplier, critical: 165 * speedMultiplier},
     criticalHorizontalSpeed: 55 * speedMultiplier,
   };
+}
+
+export function yearTier(year) {
+  if (!Number.isInteger(year)) throw new TypeError('year must be an integer');
+  if (year < 2022) return {color:'#80ed99', cubes:1};
+  if (year <= 2024) return {color:'#f9c74f', cubes:2};
+  return {color:'#ef476f', cubes:3};
+}
+
+export function impactEffectFrame(effect, now, duration = 360) {
+  if (!effect || !Number.isFinite(effect.startedAt) || !Number.isFinite(effect.x) || !Number.isFinite(effect.y) || !Number.isFinite(now) || !Number.isFinite(duration) || duration <= 0) throw new TypeError('invalid impact effect input');
+  const age = now - effect.startedAt;
+  if (age < 0 || age >= duration) return null;
+  return {progress: age / duration, x: effect.x, y: effect.y};
 }
 
 export function projectileVelocity(angle = 0, speed = 520) {
