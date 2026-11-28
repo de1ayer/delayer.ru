@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {waveCount, chooseWave, isCriticalPixel, outcomeAfterMiss, formatClock, kiteSpeed, moveKite, pointerKitePosition, threatTuning, yearTier, impactEffectFrame, scheduledWaveCount, buildWaveQueue, spawnTimes} from '../src/rules.mjs';
+import {waveCount, chooseWave, isCriticalPixel, outcomeAfterMiss, formatClock, kiteSpeed, moveKite, pointerKitePosition, threatTuning, impactEffectFrame, scheduledWaveCount, buildWaveQueue, spawnTimes, createServerHealth, damageServer} from '../src/rules.mjs';
 const records = [
   {id:'CVE-2022-00001', cvss:{score:9.8}},
   {id:'CVE-2022-00002', cvss:{score:8.1}},
@@ -44,8 +44,7 @@ test('miss reduces integrity and ends game at zero', () => {
   assert.deepEqual(outcomeAfterMiss(10, 4), {health:6, ended:false});
 });
 test('server damage is isolated and clamped to each rack own hit points', async () => {
-  const {createServerHealth, damageServer} = await import('../src/rules.mjs');
-  const racks = createServerHealth(10, 10);
+  const racks = createServerHealth(10);
   damageServer(racks, 3, 4);
   assert.equal(racks.length, 10);
   assert.equal(racks[3].hp, 6);
@@ -83,25 +82,46 @@ test('keyboard movement remains responsive and bounded', () => {
   assert.equal(moveKite(195, 390, 0.1, 1), 269);
 });
 
-test('initial wave target pacing is faster and leaves the full 60-second wave reachable', () => {
+test('falling target speed increases by ten percent without changing spawn interval', () => {
   const pacing = threatTuning(24);
   assert.equal(pacing.spawnInterval, 60 / 24);
   assert.equal(pacing.densityMultiplier, 1.25);
-  assert.equal(pacing.verticalSpeed.normalMin, 67.5);
-  assert.equal(pacing.verticalSpeed.normalMax, 103.5);
-  assert.equal(pacing.verticalSpeed.critical, 247.5);
+  assert.equal(pacing.verticalSpeed.normalMin, 74.25);
+  assert.equal(pacing.verticalSpeed.normalMax, 113.85);
+  assert.equal(pacing.verticalSpeed.critical, 272.25);
+  assert.equal(pacing.criticalHorizontalSpeed, 82.5);
   assert.ok((24 - 1) * pacing.spawnInterval < 60);
 });
 
-test('year tier marks distinct publication eras independently of CVSS', () => {
-  assert.deepEqual(yearTier(2021), {color:'#00d084'});
-  assert.deepEqual(yearTier(2022), {color:'#ffe66d'});
-  assert.deepEqual(yearTier(2024), {color:'#ffe66d'});
-  assert.deepEqual(yearTier(2025), {color:'#ff4d6d'});
-  assert.deepEqual(yearTier(2026), {color:'#ff4d6d'});
-  assert.notDeepEqual(yearTier(2021).color, '#80ed99');
-  assert.notDeepEqual(yearTier(2022).color, '#f9c74f');
-  assert.notDeepEqual(yearTier(2025).color, '#ef476f');
+test('ten racks share a 100 HP pool and CVSS damage preserves fractions and destroys at zero', () => {
+  const racks = createServerHealth(10);
+  assert.equal(racks.length, 10);
+  assert.equal(racks.reduce((sum, rack) => sum + rack.maxHp, 0), 100);
+  assert.ok(racks.every((rack) => rack.hp === 10 && rack.maxHp === 10));
+  damageServer(racks, 2, 7.5);
+  assert.equal(racks[2].hp, 2.5);
+  damageServer(racks, 2, 9.8);
+  assert.equal(racks[2].hp, 0);
+  assert.equal(racks[2].destroyed, true);
+  damageServer(racks, 3, 9.8);
+  assert.ok(Math.abs(racks[3].hp - 0.2) < 1e-12);
+  assert.equal(racks[3].destroyed, false);
+});
+
+test('target year remains selectable but year and cube tier markers are absent from presentation', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/app.mjs', import.meta.url), 'utf8');
+  assert.match(html, /id="year"/);
+  assert.doesNotMatch(html, /tierLegend|year-legend|🟩|🟨|🟥/);
+  assert.doesNotMatch(app, /fillText\(t\.record\.id|yearTier|tierLegend|record\.id,t\.x/);
+});
+
+test('only a missed CVE applies its numeric CVSS to a rack, never a player shot', () => {
+  const app = readFileSync(new URL('../src/app.mjs', import.meta.url), 'utf8');
+  assert.equal((app.match(/damageServer\(/g) || []).length, 1);
+  assert.match(app, /damageServer\(servers,rack,Number\.isFinite\(t\.record\.cvss\?\.score\)\?t\.record\.cvss\.score:0\)/);
+  assert.match(app, /if\(health===0\)\{endGame\(\);return;\}/);
+  assert.match(app, /function drawRack\(x,y,rw,rh,index\)\{if\(servers\[index\]\.destroyed\)return;/);
 });
 
 test('every standard round has scheduled spawns through 60s and a 20 percent queue reserve', () => {

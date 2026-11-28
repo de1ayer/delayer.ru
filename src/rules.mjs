@@ -60,9 +60,10 @@ export function isCriticalPixel(record) {
   return record?.cvss?.score >= 9.5;
 }
 
-export function createServerHealth(count = 10, maxHp = 10) {
-  if (!Number.isInteger(count) || count < 1 || !Number.isInteger(maxHp) || maxHp < 1) throw new RangeError('count and maxHp must be positive integers');
-  return Array.from({length: count}, (_, index) => ({index, hp: maxHp, maxHp}));
+export function createServerHealth(count = 10, totalHp = 100) {
+  if (!Number.isInteger(count) || count < 1 || !Number.isFinite(totalHp) || totalHp <= 0) throw new RangeError('count and totalHp must be positive');
+  const maxHp = totalHp / count;
+  return Array.from({length: count}, (_, index) => ({index, hp: maxHp, maxHp, destroyed: false}));
 }
 
 export function damageServer(servers, index, amount = 1) {
@@ -70,6 +71,7 @@ export function damageServer(servers, index, amount = 1) {
   const server = servers[index];
   if (!server) return null;
   server.hp = Math.max(0, server.hp - amount);
+  server.destroyed = server.hp === 0;
   return server.hp;
 }
 
@@ -90,12 +92,12 @@ export function moveKite(currentX, width, seconds, direction) {
 
 export function threatTuning(waveLength) {
   if (!Number.isInteger(waveLength) || waveLength < 1) throw new RangeError('waveLength must be a positive integer');
-  const speedMultiplier = 1.5;
+  const speedMultiplier = 1.65;
   return {
     spawnInterval: 60 / waveLength,
     densityMultiplier: 1.25,
     verticalSpeed: {normalMin: 45 * speedMultiplier, normalMax: 69 * speedMultiplier, critical: 165 * speedMultiplier},
-    criticalHorizontalSpeed: 55 * speedMultiplier,
+    criticalHorizontalSpeed: 55 * 1.5,
   };
 }
 
@@ -117,12 +119,6 @@ export function spawnTimes(scheduledCount) {
   return Array.from({length: scheduledCount}, (_, index) => index * 60 / scheduledCount);
 }
 
-export function yearTier(year) {
-  if (!Number.isInteger(year)) throw new TypeError('year must be an integer');
-  if (year < 2022) return {color:'#00d084'};
-  if (year <= 2024) return {color:'#ffe66d'};
-  return {color:'#ff4d6d'};
-}
 
 export function impactEffectFrame(effect, now, duration = 360) {
   if (!effect || !Number.isFinite(effect.startedAt) || !Number.isFinite(effect.x) || !Number.isFinite(effect.y) || !Number.isFinite(now) || !Number.isFinite(duration) || duration <= 0) throw new TypeError('invalid impact effect input');
