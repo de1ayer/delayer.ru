@@ -1,0 +1,65 @@
+const BANDS = ['critical', 'high', 'medium', 'low', 'unscored'];
+
+export function waveCount(publishedTotal, baselineTotal = 25059) {
+  if (!Number.isInteger(publishedTotal) || publishedTotal < 0 || !Number.isInteger(baselineTotal) || baselineTotal <= 0) throw new RangeError('counts must be non-negative and baselineTotal positive');
+  return Math.max(1, Math.floor((24 * publishedTotal / baselineTotal) + 0.5));
+}
+
+function band(record) {
+  const score = record?.cvss?.score;
+  if (score == null) return 'unscored';
+  if (score >= 9) return 'critical';
+  if (score >= 7) return 'high';
+  if (score >= 4) return 'medium';
+  return 'low';
+}
+
+function seededOrder(items, seed, group) {
+  let state = (Number(seed) ^ group.charCodeAt(0) * 2654435761) >>> 0;
+  return [...items].sort((a, b) => {
+    const hash = (id) => {
+      let h = state;
+      for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+      return h;
+    };
+    return hash(a.id) - hash(b.id) || a.id.localeCompare(b.id);
+  });
+}
+
+export function chooseWave(records, count, seed = 1) {
+  if (!Array.isArray(records) || !Number.isInteger(count) || count < 0) throw new TypeError('invalid wave input');
+  if (!records.length || !count) return [];
+  const groups = Object.fromEntries(BANDS.map((key) => [key, []]));
+  for (const record of records) groups[band(record)].push(record);
+  const exact = BANDS.map((key, index) => {
+    const value = count * groups[key].length / records.length;
+    return {key, index, floor: Math.floor(value), remainder: value - Math.floor(value)};
+  });
+  const assigned = exact.reduce((sum, row) => sum + row.floor, 0);
+  exact.sort((a, b) => b.remainder - a.remainder || a.index - b.index);
+  for (let i = 0; i < count - assigned; i++) exact[i % exact.length].floor++;
+  const selected = [];
+  for (const row of exact) {
+    const take = Math.min(row.floor, groups[row.key].length);
+    selected.push(...seededOrder(groups[row.key], seed, row.key).slice(0, take));
+  }
+  if (selected.length < Math.min(count, records.length)) {
+    const used = new Set(selected.map((item) => item.id));
+    selected.push(...seededOrder(records.filter((item) => !used.has(item.id)), seed, 'overflow').slice(0, Math.min(count, records.length) - selected.length));
+  }
+  return seededOrder(selected, seed, 'shuffle');
+}
+
+export function isCriticalPixel(record) {
+  return record?.cvss?.score >= 9.5;
+}
+
+export function formatClock(seconds) {
+  const remaining = Math.max(0, Math.floor(seconds));
+  return `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
+}
+
+export function outcomeAfterMiss(health, damage = 10) {
+  const next = Math.max(0, health - damage);
+  return {health: next, ended: next === 0};
+}

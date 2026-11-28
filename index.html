@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#08131c">
+  <title>Patchkite — защита рубежа CVE</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="layout">
+    <section class="game-column">
+      <header class="topbar">
+        <div><div class="eyebrow">PATCHKITE / SERVER DEFENSE</div><h1>Защита рубежа CVE</h1></div>
+        <button id="lang" class="quiet" aria-label="Switch language">EN</button>
+      </header>
+      <section class="controls" aria-label="Game controls">
+        <label><span data-i18n="year">Год волны</span><select id="year"></select></label>
+        <div class="stats"><span><b id="score">0</b><small data-i18n="score">Счёт</small></span><span><b id="health">100</b><small data-i18n="integrity">Целостность</small></span><span><b id="hits">0</b><small data-i18n="hits">Попадания</small></span><span><b id="misses">0</b><small data-i18n="misses">Пропуски</small></span></div>
+        <button id="start" class="primary" data-i18n="start">Начать защиту</button>
+      </section>
+      <div class="wave-line"><span id="wave-label">2022 · ВОЛНА</span><span id="clock">01:00</span><span id="wave-count"></span></div>
+      <div class="meter"><div id="progress"></div></div>
+      <div class="arena-wrap"><canvas id="arena" tabindex="0" aria-label="Игровое поле Patchkite"></canvas><div id="overlay" class="overlay"><strong data-i18n="ready">Сбей угрозу до серверных стоек</strong><span data-i18n="controls">Мышь / касание — цель · пробел — выстрел · ← → — движение</span></div></div>
+      <p class="personal-best"><span data-i18n="local">Личный рекорд · только это устройство</span><strong id="best">0</strong></p>
+      <p class="smallprint" data-i18n="attribution">CVE List V5 · оценки CVSS из CVE CNA · локальная игра без запросов к CVE/NVD.</p>
+    </section>
+    <aside class="contact-placeholder"><div class="eyebrow">DELAYEr</div><strong data-i18n="future">Контакты появятся здесь</strong><span data-i18n="placeholder">Нейтральное место для будущих ссылок</span></aside>
+  </main>
+  <script type="module" src="src/app.mjs"></script>
+</body>
+</html>

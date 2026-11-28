@@ -1,0 +1,45 @@
+name: Publish GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate static app
+        run: |
+          python3 -m unittest discover -s tests -v
+          node --test tests/rules.test.mjs
+          node --check src/app.mjs
+          node --check src/rules.mjs
+      - name: Stage Pages artifact
+        run: |
+          mkdir -p _site
+          cp index.html styles.css _site/
+          cp -R src assets _site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
