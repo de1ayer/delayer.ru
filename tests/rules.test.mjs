@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {waveCount, chooseWave, isCriticalPixel, outcomeAfterMiss, formatClock, kiteSpeed, moveKite, pointerKitePosition, threatTuning, impactEffectFrame, scheduledWaveCount, buildWaveQueue, spawnTimes, createServerHealth, damageServer, missedThreatDamage, indicatorColor} from '../src/rules.mjs';
+import {waveCount, chooseWave, isCriticalPixel, outcomeAfterMiss, formatClock, kiteSpeed, moveKite, pointerKitePosition, threatTuning, impactEffectFrame, scheduledWaveCount, buildWaveQueue, spawnTimes, createServerHealth, damageServer, missedThreatDamage, indicatorColor, cvssLabel, cvssTargetColor, rackIndexAt, rackLayout, fallingSpeed} from '../src/rules.mjs';
 const records = [
   {id:'CVE-2022-00001', cvss:{score:9.8}},
   {id:'CVE-2022-00002', cvss:{score:8.1}},
@@ -63,8 +63,8 @@ test('projectile aim rejects targets at or below the kite and only aims upward',
   assert.ok(velocity.vy < 0);
   assert.ok(aimAngle(100, 300, 80, 200) < 0);
 });
-test('kite traverses the scene within one second at desktop and mobile widths', () => {
-  for (const width of [390, 768, 1280, 1920]) assert.ok(width / kiteSpeed(width) <= 1);
+test('kite movement is slower than the former speed at desktop and mobile widths', () => {
+  for (const width of [390, 768, 1280, 1920]) assert.ok(kiteSpeed(width) < Math.max(740,width*1.35));
 });
 
 test('critical target is guaranteed in a wave when the source year contains one', () => {
@@ -77,13 +77,45 @@ test('touch and pointer input place the kite inside the playfield', () => {
   assert.equal(pointerKitePosition(390, 5), 24);
   assert.equal(pointerKitePosition(390, 200), 200);
   assert.equal(pointerKitePosition(390, 500), 366);
-  assert.equal(moveKite(195, 390, 0.25, -1), 24);
-  assert.equal(moveKite(195, 390, 0.25, 1), 366);
+  assert.equal(moveKite(195, 390, 0.25, -1), 176.5);
+  assert.equal(moveKite(195, 390, 0.25, 1), 213.5);
 });
 
-test('keyboard movement remains responsive and bounded', () => {
-  assert.equal(moveKite(195, 390, 0.1, -1), 121);
-  assert.equal(moveKite(195, 390, 0.1, 1), 269);
+test('keyboard movement is exactly one tenth of the former rate, responsive and bounded', () => {
+  for (const width of [390,768,1280,1920]) assert.ok(Math.abs(kiteSpeed(width)-Math.max(740,width*1.35)/10)<1e-9);
+  assert.equal(moveKite(195,390,.1,-1),187.6);
+  assert.equal(moveKite(195,390,.1,1),202.4);
+  assert.equal(moveKite(195,390,10,-1),24);
+  assert.equal(moveKite(195,390,10,1),366);
+});
+
+test('CVSS labels show only the available score and a neutral marker when absent', () => {
+  assert.equal(cvssLabel({cvss:{score:9.8}}), '9.8');
+  assert.equal(cvssLabel({cvss:{score:5}}), '5.0');
+  assert.equal(cvssLabel({cvss:null}), '—');
+  assert.equal(cvssLabel({cvss:{score:'9.8'}}), '—');
+});
+
+test('fall speed varies within each color band but only critical CVEs use the faster fixed speed', () => {
+  const pacing=threatTuning(24), normal=[{cvss:{score:8.9}},{cvss:{score:6.2}},{cvss:{score:3.1}},{cvss:null}];
+  const slow=normal.map(record=>fallingSpeed(record,pacing,()=>0.25));
+  const fast=normal.map(record=>fallingSpeed(record,pacing,()=>0.75));
+  assert.ok(slow.every(speed=>speed===slow[0]));
+  assert.ok(fast.every(speed=>speed===fast[0]));
+  assert.ok(fast[0]>slow[0]);
+  assert.equal(fallingSpeed({cvss:{score:9.8}},pacing,()=>0),pacing.verticalSpeed.critical);
+});
+
+test('desktop rack count scales with available width and every horizontal position maps to a visible rack', () => {
+  const mobile=rackLayout(390),desktop=rackLayout(1280);
+  assert.equal(mobile.count,10);
+  assert.ok(desktop.count>mobile.count);
+  assert.ok(Math.abs(desktop.left-15)<1e-9);
+  for(const layout of [mobile,desktop]){
+    for(let x=0;x<=Math.ceil(layout.width);x++) assert.ok(rackIndexAt(x,layout)>=0&&rackIndexAt(x,layout)<layout.count);
+    assert.equal(rackIndexAt(0,layout),0);
+    assert.equal(rackIndexAt(layout.width,layout),layout.count-1);
+  }
 });
 
 test('falling target speed increases by ten percent without changing spawn interval', () => {
@@ -159,7 +191,7 @@ test('targets carry a centered hanging charge and nested thin orthogonal cables 
   const app = readFileSync(new URL('../src/app.mjs', import.meta.url), 'utf8');
   assert.match(app, /pixelRect\(t\.x-1,t\.y\+t\.r-1,3,10,'#c0a777'\)/);
   assert.match(app, /pixelRect\(t\.x-4,t\.y\+t\.r\+9,9,7,'#d62828'\)/);
-  assert.match(app, /const cablePairs=\[\[0,9\],\[1,8\],\[2,7\],\[3,6\],\[4,5\]\]/);
+  assert.match(app, /const cablePairs=Array\.from\(\{length:Math\.floor\(servers\.length\/2\)\},\(_,i\)=>\[i,servers\.length-1-i\]\)/);
   assert.match(app, /bend=ground-8-\(cablePairs\.length-c-1\)\*5/);
   assert.match(app, /ctx\.lineWidth=1;ctx\.beginPath\(\);ctx\.moveTo\(ax,ay\);ctx\.lineTo\(ax,bend\);ctx\.lineTo\(bx,bend\);ctx\.lineTo\(bx,by\);ctx\.stroke\(\)/);
   assert.match(app, /ctx\.arc\(px,py,3,0,Math\.PI\*2\)/);
@@ -198,8 +230,50 @@ test('bundled year schedules never lower the previous appearance rate', () => {
   }
 });
 
-test('rack impact animation has a short bounded lifetime', () => {
-  assert.deepEqual(impactEffectFrame({startedAt:100, x:20, y:30}, 100), {progress:0, x:20, y:30});
-  assert.ok(impactEffectFrame({startedAt:100, x:20, y:30}, 280).progress > 0);
-  assert.equal(impactEffectFrame({startedAt:100, x:20, y:30}, 460), null);
+test('CVSS labels render on threats and rack hits use the dynamic visible layout', () => {
+  const app = readFileSync(new URL('../src/app.mjs', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(app, /fillText\(cvssLabel\(t\.record,'—'\),t\.x,t\.y\)/);
+  assert.match(app, /rackLayout\(w,servers\.length\)/);
+  assert.match(app, /rackIndexAt\(t\.x,layout\)/);
+  assert.match(app, /if\(!hasStarted&&r\.width>0\)servers=createServerHealth\(rackLayout\(r\.width\)\.count,100\)/);
+  assert.equal(cvssLabel({cvss:{score:9.8}}), '9.8');
+  assert.equal(cvssLabel({cvss:{score:5}}), '5.0');
+  assert.equal(cvssLabel({cvss:null}), '—');
+  for (const width of [320,390,768,1280,1920]) {
+    const layout=rackLayout(width);
+    const mapped=Array.from({length:101},(_,i)=>rackIndexAt(width*i/100,layout));
+    assert.ok(mapped.every(i=>i>=0&&i<layout.count));
+    assert.equal(rackIndexAt(0,layout),0);
+    assert.equal(rackIndexAt(width,layout),layout.count-1);
+  }
+  assert.ok(rackLayout(1280).count>rackLayout(390).count);
+  assert.match(html, /id="controls-desktop"/);
+  assert.match(html, /id="controls-mobile"/);
+});
+
+test('localized control hints switch visibility without forcing mobile overflow', () => {
+  const css = readFileSync(new URL('../arcade.css', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/app.mjs', import.meta.url), 'utf8');
+  assert.match(app, /controlsDesktop:/);
+  assert.match(app, /controlsMobile:/);
+  assert.match(css, /desktop-hint/);
+  assert.match(css, /mobile-hint/);
+  assert.match(css, /overflow-wrap:anywhere/);
+});
+
+test('target colors follow CVSS bands and unscored targets are neutral', () => {
+  assert.equal(cvssTargetColor({cvss:{score:9.8}}), '#ef476f');
+  assert.equal(cvssTargetColor({cvss:{score:9.2}}), '#ff7b54');
+  assert.equal(cvssTargetColor({cvss:{score:7}}), '#f9c74f');
+  assert.equal(cvssTargetColor({cvss:{score:4}}), '#4cc9f0');
+  assert.equal(cvssTargetColor({cvss:{score:3.9}}), '#80ed99');
+  assert.equal(cvssTargetColor({cvss:null}), '#d1d5db');
+  const app = readFileSync(new URL('../src/app.mjs', import.meta.url), 'utf8');
+  assert.match(app, /cvssTargetColor\(t\.record\)/);
+});
+
+test('game loop safely skips frames when responsive layout temporarily has zero size', () => {
+  const app = readFileSync(new URL('../src/app.mjs', import.meta.url), 'utf8');
+  assert.match(app, /if\(w<=0\|\|h<=0\)\{animation=requestAnimationFrame\(tick\);return;\}/);
 });

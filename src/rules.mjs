@@ -90,7 +90,50 @@ export function indicatorColor(server, indicatorIndex, now) {
 
 export function kiteSpeed(width) {
   if (!Number.isFinite(width) || width <= 0) throw new RangeError('width must be positive and finite');
-  return Math.max(740, width * 1.35);
+  return Math.max(74, width * 0.135);
+}
+
+export function cvssLabel(record, missing = '—') {
+  const score = record?.cvss?.score;
+  return Number.isFinite(score) ? score.toFixed(1) : missing;
+}
+
+export function cvssTargetColor(record) {
+  const score = record?.cvss?.score;
+  if (!Number.isFinite(score)) return '#d1d5db';
+  if (score >= 9.5) return '#ef476f';
+  if (score >= 9) return '#ff7b54';
+  if (score >= 7) return '#f9c74f';
+  if (score >= 4) return '#4cc9f0';
+  return '#80ed99';
+}
+
+export function fallingSpeed(record, pacing, random = Math.random) {
+  const speeds = pacing?.verticalSpeed;
+  if (!speeds || ![speeds.normalMin, speeds.normalMax, speeds.critical].every(Number.isFinite) || typeof random !== 'function') throw new TypeError('invalid falling speed input');
+  return isCriticalPixel(record) ? speeds.critical : speeds.normalMin + random() * (speeds.normalMax - speeds.normalMin);
+}
+
+export function rackLayout(width, count = null) {
+  if (!Number.isFinite(width) || width <= 0) throw new RangeError('width must be positive and finite');
+  const margin = 15, maxRackWidth = 56, maxGap = 8, minRackWidth = 18;
+  const rackCount = count ?? Math.max(10, Math.ceil((width - margin * 2 + maxGap) / (maxRackWidth + maxGap)));
+  if (!Number.isInteger(rackCount) || rackCount < 1) throw new RangeError('rack count must be a positive integer');
+  const gap = rackCount === 1 ? 0 : Math.min(maxGap, Math.max(0, (width - margin * 2 - rackCount * minRackWidth) / (rackCount - 1)));
+  const rackWidth = Math.max(1, Math.min(maxRackWidth, (width - margin * 2 - gap * (rackCount - 1)) / rackCount));
+  const usedWidth = rackCount * rackWidth + (rackCount - 1) * gap;
+  const left = (width - usedWidth) / 2;
+  const centers = Array.from({length: rackCount}, (_, index) => left + index * (rackWidth + gap) + rackWidth / 2);
+  return {width, count: rackCount, rackWidth, gap, left, centers};
+}
+
+export function rackIndexAt(x, layout) {
+  if (!Number.isFinite(x) || !layout || !Array.isArray(layout.centers) || !layout.centers.length || !layout.centers.every(Number.isFinite)) throw new TypeError('invalid rack mapping input');
+  let nearest = 0;
+  for (let index = 1; index < layout.centers.length; index++) {
+    if (Math.abs(x - layout.centers[index]) < Math.abs(x - layout.centers[nearest])) nearest = index;
+  }
+  return nearest;
 }
 
 export function pointerKitePosition(width, pointerX) {
