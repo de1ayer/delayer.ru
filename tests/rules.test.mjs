@@ -96,14 +96,24 @@ test('CVSS labels show only the available score and a neutral marker when absent
   assert.equal(cvssLabel({cvss:{score:'9.8'}}), '—');
 });
 
-test('fall speed varies within each color band but only critical CVEs use the faster fixed speed', () => {
-  const pacing=threatTuning(24), normal=[{cvss:{score:8.9}},{cvss:{score:6.2}},{cvss:{score:3.1}},{cvss:null}];
-  const slow=normal.map(record=>fallingSpeed(record,pacing,()=>0.25));
-  const fast=normal.map(record=>fallingSpeed(record,pacing,()=>0.75));
-  assert.ok(slow.every(speed=>speed===slow[0]));
-  assert.ok(fast.every(speed=>speed===fast[0]));
-  assert.ok(fast[0]>slow[0]);
+test('CVSS falling-speed classes have strict ordered, non-overlapping random ranges', () => {
+  const pacing=threatTuning(24);
+  const samples=[{cvss:null},{cvss:{score:3.9}},{cvss:{score:4}},{cvss:{score:7}},{cvss:{score:9}}];
+  const speedsAt=(r)=>samples.map(record=>fallingSpeed(record,pacing,()=>r));
+  for(const random of [0,0.5,0.999999]){
+    const speeds=speedsAt(random);
+    for(let i=1;i<speeds.length;i++) assert.ok(speeds[i]>speeds[i-1], `class order violated at random=${random}: ${speeds}`);
+    assert.ok(speeds.at(-1)<=pacing.verticalSpeed.critical);
+  }
+  assert.equal(fallingSpeed({cvss:{score:9}},pacing,()=>0),pacing.verticalSpeed.critical);
   assert.equal(fallingSpeed({cvss:{score:9.8}},pacing,()=>0),pacing.verticalSpeed.critical);
+});
+
+test('fall speeds vary randomly within each scored class but missing scores stay neutral and slowest', () => {
+  const pacing=threatTuning(24), samples=[{cvss:{score:5}},{cvss:{score:8}},{cvss:{score:3.1}}];
+  for(const record of samples) assert.ok(fallingSpeed(record,pacing,()=>0.75)>fallingSpeed(record,pacing,()=>0.25));
+  assert.equal(fallingSpeed({cvss:null},pacing,()=>0),pacing.verticalSpeed.unscored);
+  assert.equal(fallingSpeed({cvss:null},pacing,()=>0.999),pacing.verticalSpeed.unscored);
 });
 
 test('desktop rack count scales with available width and every horizontal position maps to a visible rack', () => {
@@ -122,8 +132,13 @@ test('falling target speed increases by ten percent without changing spawn inter
   const pacing = threatTuning(24);
   assert.equal(pacing.spawnInterval, 60 / 24);
   assert.equal(pacing.densityMultiplier, 1.25);
-  assert.equal(pacing.verticalSpeed.normalMin, 74.25);
-  assert.equal(pacing.verticalSpeed.normalMax, 113.85);
+  assert.equal(pacing.verticalSpeed.unscored, 74.25);
+  assert.ok(Math.abs(pacing.verticalSpeed.lowMin-75.9)<1e-9);
+  assert.equal(pacing.verticalSpeed.lowMax, 82.5);
+  assert.ok(Math.abs(pacing.verticalSpeed.mediumMin-84.15)<1e-9);
+  assert.equal(pacing.verticalSpeed.mediumMax, 99);
+  assert.ok(Math.abs(pacing.verticalSpeed.highMin-100.65)<1e-9);
+  assert.equal(pacing.verticalSpeed.highMax, 113.85);
   assert.equal(pacing.verticalSpeed.critical, 272.25);
   assert.equal(pacing.criticalHorizontalSpeed, 82.5);
   assert.ok((24 - 1) * pacing.spawnInterval < 60);

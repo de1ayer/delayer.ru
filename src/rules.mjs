@@ -110,8 +110,12 @@ export function cvssTargetColor(record) {
 
 export function fallingSpeed(record, pacing, random = Math.random) {
   const speeds = pacing?.verticalSpeed;
-  if (!speeds || ![speeds.normalMin, speeds.normalMax, speeds.critical].every(Number.isFinite) || typeof random !== 'function') throw new TypeError('invalid falling speed input');
-  return isCriticalPixel(record) ? speeds.critical : speeds.normalMin + random() * (speeds.normalMax - speeds.normalMin);
+  if (!speeds || !['unscored','lowMin','lowMax','mediumMin','mediumMax','highMin','highMax','critical'].every(key=>Number.isFinite(speeds[key])) || typeof random !== 'function') throw new TypeError('invalid falling speed input');
+  const score = record?.cvss?.score;
+  if (!Number.isFinite(score)) return speeds.unscored;
+  if (score >= 9) return speeds.critical;
+  const range = score >= 7 ? [speeds.highMin,speeds.highMax] : score >= 4 ? [speeds.mediumMin,speeds.mediumMax] : [speeds.lowMin,speeds.lowMax];
+  return range[0] + random() * (range[1] - range[0]);
 }
 
 export function rackLayout(width, count = null) {
@@ -152,7 +156,8 @@ export function threatTuning(waveLength) {
   return {
     spawnInterval: 60 / waveLength,
     densityMultiplier: 1.25,
-    verticalSpeed: {normalMin: 45 * speedMultiplier, normalMax: 69 * speedMultiplier, critical: 165 * speedMultiplier},
+    // Disjoint ranges preserve strict CVSS ordering; critical retains the former 165 × 1.65 cap.
+    verticalSpeed: {unscored: 45 * speedMultiplier, lowMin: 46 * speedMultiplier, lowMax: 50 * speedMultiplier, mediumMin: 51 * speedMultiplier, mediumMax: 60 * speedMultiplier, highMin: 61 * speedMultiplier, highMax: 69 * speedMultiplier, critical: 165 * speedMultiplier},
     criticalHorizontalSpeed: 55 * 1.5,
   };
 }
