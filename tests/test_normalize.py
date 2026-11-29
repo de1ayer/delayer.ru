@@ -20,6 +20,16 @@ class NormalizeTests(unittest.TestCase):
             "cvss": {"score": 9.8, "version": "3.1", "severity": "CRITICAL", "source": "CVE CNA: test-cna"}
         })
 
+    def test_cvss_version_priority_applies_across_separate_metric_entries(self):
+        self.record['containers']['cna']['metrics'] = [
+            {'cvssV2_0': {'version': '2.0', 'baseScore': 5.0}},
+            {'cvssV3_1': {'version': '3.1', 'baseScore': 7.5}},
+            {'cvssV4_0': {'version': '4.0', 'baseScore': 8.1}},
+        ]
+        actual = normalize_record(self.record, snapshot_date='2026-11-28', source_tag='test-tag')
+        self.assertEqual(actual['cvss']['version'], '4.0')
+        self.assertEqual(actual['cvss']['score'], 8.1)
+
     def test_missing_score_is_explicit_null(self):
         record = json.loads(json.dumps(self.record))
         record["containers"]["cna"]["metrics"] = []

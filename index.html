@@ -13,17 +13,18 @@
     <section class="game-column">
       <header class="topbar">
         <div><div class="eyebrow">PATCHKITE / SERVER DEFENSE</div><h1>Защита рубежа CVE</h1></div>
-        <nav class="top-links" aria-label="Страницы"><button id="lang" class="quiet" aria-label="Switch language">EN</button></nav>
+        <nav class="top-links" aria-label="Страницы"><button id="lang" class="quiet" aria-label="Switch to English" lang="en">EN</button></nav>
       </header>
-      <section class="controls" aria-label="Game controls">
+      <section class="controls" aria-label="Управление игрой">
         <label><span data-i18n="year">Год волны</span><select id="year"></select></label>
         <div class="stats"><span><b id="score">0</b><small data-i18n="score">Счёт</small></span><span><b id="health">100</b><small data-i18n="integrity">Целостность</small></span><span><b id="hits">0</b><small data-i18n="hits">Попадания</small></span><span><b id="misses">0</b><small data-i18n="misses">Пропуски</small></span></div>
-        <button id="start" class="primary" data-i18n="start">Начать защиту</button>
+        <button id="start" class="primary" data-i18n="start" disabled>Начать защиту</button>
       </section>
       <div class="wave-line"><span id="wave-label">2022 · ВОЛНА</span><span id="clock">01:00</span><span id="wave-count"></span></div>
       <div class="meter"><div id="progress"></div></div>
       <div class="arena-wrap"><canvas id="arena" tabindex="0" aria-label="Игровое поле Patchkite"></canvas><div id="overlay" class="overlay"><strong data-i18n="ready">Защити стойки от CVE</strong><span id="controls-desktop" class="control-hint desktop-hint">← → / A D — движение · пробел — огонь · мышь — навести и щёлкнуть</span><span id="controls-mobile" class="control-hint mobile-hint">Перетащи кайт для движения и прицела · коснись поля, чтобы стрелять</span><div id="round-report" class="round-report"></div></div></div>
-      <p class="personal-best"><strong id="best">0</strong></p>
+      <p id="game-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+      <p class="personal-best"><span class="sr-only" data-i18n="localBest">Личный рекорд</span><strong id="best">0</strong></p>
       <p class="smallprint" data-i18n="attribution">CVE List V5 · оценки CVSS из CVE CNA · локальная игра без запросов к CVE/NVD.</p>
     </section>
     <aside class="contact-block" aria-label="Контакты">

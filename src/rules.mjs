@@ -123,8 +123,9 @@ export function rackLayout(width, count = null) {
   const margin = 15, maxRackWidth = 56, maxGap = 8, minRackWidth = 18;
   const rackCount = count ?? Math.max(10, Math.ceil((width - margin * 2 + maxGap) / (maxRackWidth + maxGap)));
   if (!Number.isInteger(rackCount) || rackCount < 1) throw new RangeError('rack count must be a positive integer');
-  const gap = rackCount === 1 ? 0 : Math.min(maxGap, Math.max(0, (width - margin * 2 - rackCount * minRackWidth) / (rackCount - 1)));
+  let gap = rackCount === 1 ? 0 : Math.min(maxGap, Math.max(0, (width - margin * 2 - rackCount * minRackWidth) / (rackCount - 1)));
   const rackWidth = Math.max(1, Math.min(maxRackWidth, (width - margin * 2 - gap * (rackCount - 1)) / rackCount));
+  if(count !== null && rackCount > 1) gap = Math.max(gap, (width - margin * 2 - rackCount * rackWidth) / (rackCount - 1));
   const usedWidth = rackCount * rackWidth + (rackCount - 1) * gap;
   const left = (width - usedWidth) / 2;
   const centers = Array.from({length: rackCount}, (_, index) => left + index * (rackWidth + gap) + rackWidth / 2);

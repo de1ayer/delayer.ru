@@ -3,8 +3,8 @@ from pathlib import Path
 import zipfile
 
 
-EXCLUDED_DIRS = {".git", ".pytest_cache", "__pycache__", "node_modules", "raw-input", "data", "dist", "verify", "verify2", "verify-build"}
-EXCLUDED_SUFFIXES = {".pyc", ".pyo"}
+EXCLUDED_DIRS = {".git", ".pytest_cache", "__pycache__", "node_modules", "raw-input", "data", "dist", "verify", "verify2", "verify-build", "_site"}
+EXCLUDED_SUFFIXES = {".pyc", ".pyo", ".pem", ".key"}
 
 
 def build_archive(root: Path, output: Path) -> Path:
@@ -14,17 +14,20 @@ def build_archive(root: Path, output: Path) -> Path:
     output.parent.mkdir(parents=True, exist_ok=True)
     files = []
     for path in root.rglob("*"):
-        if not path.is_file() or path.resolve() == output:
+        if path.is_symlink() or not path.is_file() or path.resolve() == output:
             continue
         relative = path.relative_to(root)
         if any(part in EXCLUDED_DIRS for part in relative.parts):
             continue
-        if path.suffix in EXCLUDED_SUFFIXES or path.name in {".DS_Store"}:
+        if path.suffix in EXCLUDED_SUFFIXES or path.name.startswith('.env') or path.name in {".DS_Store", "id_rsa", "id_ed25519", "credentials.json"}:
             continue
         files.append((relative.as_posix(), path))
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for name, path in sorted(files):
-            archive.write(path, arcname=name)
+            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.create_system = 3
+            info.external_attr = 0o100644 << 16
+            archive.writestr(info, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
     return output
 
 

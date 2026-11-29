@@ -128,6 +128,15 @@ test('desktop rack count scales with available width and every horizontal positi
   }
 });
 
+test('ten explicit racks span desktop width without changing their health budget', () => {
+  for(const width of [320,390,768,1280,1920]) {
+    const layout=rackLayout(width,10);
+    assert.equal(layout.count,10);
+    assert.ok(Math.abs(layout.left-15)<1e-9);
+    assert.ok(Math.abs(layout.centers.at(-1)+layout.rackWidth/2-(width-15))<1e-9);
+  }
+});
+
 test('falling target speed increases by ten percent without changing spawn interval', () => {
   const pacing = threatTuning(24);
   assert.equal(pacing.spawnInterval, 60 / 24);
@@ -251,7 +260,7 @@ test('CVSS labels render on threats and rack hits use the dynamic visible layout
   assert.match(app, /fillText\(cvssLabel\(t\.record,'—'\),t\.x,t\.y\)/);
   assert.match(app, /rackLayout\(w,servers\.length\)/);
   assert.match(app, /rackIndexAt\(t\.x,layout\)/);
-  assert.match(app, /if\(!hasStarted&&r\.width>0\)servers=createServerHealth\(rackLayout\(r\.width\)\.count,100\)/);
+  assert.match(app, /if\(!hasStarted&&r\.width>0\)servers=createServerHealth\(10,100\)/);
   assert.equal(cvssLabel({cvss:{score:9.8}}), '9.8');
   assert.equal(cvssLabel({cvss:{score:5}}), '5.0');
   assert.equal(cvssLabel({cvss:null}), '—');
@@ -286,6 +295,12 @@ test('target colors follow CVSS bands and unscored targets are neutral', () => {
   assert.equal(cvssTargetColor({cvss:null}), '#d1d5db');
   const app = readFileSync(new URL('../src/app.mjs', import.meta.url), 'utf8');
   assert.match(app, /cvssTargetColor\(t\.record\)/);
+});
+
+test('rack impact animation has a short bounded lifetime', () => {
+  assert.deepEqual(impactEffectFrame({startedAt:100, x:20, y:30}, 100), {progress:0, x:20, y:30});
+  assert.ok(impactEffectFrame({startedAt:100, x:20, y:30}, 280).progress > 0);
+  assert.equal(impactEffectFrame({startedAt:100, x:20, y:30}, 460), null);
 });
 
 test('game loop safely skips frames when responsive layout temporarily has zero size', () => {

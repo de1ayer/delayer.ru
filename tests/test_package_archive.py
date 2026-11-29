@@ -29,5 +29,50 @@ class PackageArchiveTests(unittest.TestCase):
             self.assertFalse(any(name.startswith('verify-build/') for name in names))
 
 
+    def test_archive_does_not_follow_symlinks_outside_project(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / 'project'
+            root.mkdir()
+            private = Path(temp) / 'private.txt'
+            private.write_text('private fixture, not a real secret')
+            (root / 'linked.txt').symlink_to(private)
+            (root / 'index.html').write_text('public')
+            output = Path(temp) / 'release.zip'
+            build_archive(root, output)
+            with zipfile.ZipFile(output) as archive:
+                self.assertEqual(archive.namelist(), ['index.html'])
+
+
+    def test_archive_excludes_local_secrets_and_pages_staging(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / 'project'
+            root.mkdir()
+            for name in ['.env', '.env.local', 'private.pem', 'id_rsa', 'id_ed25519', 'server.key', 'credentials.json', '.github/workflows/pages.yml', '_site/index.html', 'index.html']:
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text('fixture')
+            output = Path(temp) / 'release.zip'
+            build_archive(root, output)
+            with zipfile.ZipFile(output) as archive:
+                self.assertEqual(archive.namelist(), ['.github/workflows/pages.yml', 'index.html'])
+
+
+    def test_archive_bytes_ignore_source_mtime_and_permissions(self):
+        import os
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / 'project'
+            root.mkdir()
+            source = root / 'index.html'
+            source.write_text('public')
+            first, second = Path(temp) / 'first.zip', Path(temp) / 'second.zip'
+            os.utime(source, (946684800, 946684800))
+            source.chmod(0o644)
+            build_archive(root, first)
+            os.utime(source, (1262304000, 1262304000))
+            source.chmod(0o600)
+            build_archive(root, second)
+            self.assertEqual(first.read_bytes(), second.read_bytes())
+
+
 if __name__ == '__main__':
     unittest.main()

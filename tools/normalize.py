@@ -31,8 +31,8 @@ def normalize_record(record, *, snapshot_date, source_tag):
     chosen = None
     containers = record.get("containers", {})
     for container_name, container in (("CVE CNA", containers.get("cna", {})),):
-        for metric in container.get("metrics", []):
-            for key in METRIC_KEYS:
+        for key in METRIC_KEYS:
+            for metric in container.get("metrics", []):
                 data = metric.get(key)
                 if data:
                     score = data.get("baseScore")
