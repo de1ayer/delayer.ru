@@ -20,7 +20,6 @@ jobs:
       contents: read
     env:
       PATCHKITE_PORT: 8768
-      PATCHKITE_SCREENSHOT: ${{ runner.temp }}/patchkite-mobile.png
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -40,6 +39,8 @@ jobs:
           node --check src/app.mjs
           node --check src/rules.mjs
       - name: Run browser smoke test
+        env:
+          PATCHKITE_SCREENSHOT: ${{ runner.temp }}/patchkite-mobile.png
         run: |
           python3 -m http.server "$PATCHKITE_PORT" --bind 127.0.0.1 > "$RUNNER_TEMP/patchkite-server.log" 2>&1 &
           server_pid=$!
