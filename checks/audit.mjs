@@ -55,6 +55,19 @@ export async function audit(base) {
       await page.keyboard.down('a');await page.clock.runFor(200);await page.keyboard.up('a');
       assert.ok(await page.evaluate(()=>window.__probe.run('playerX'))<afterBlur,'A moves in the arena');
     });
+    await check('arrow keys move the kite five times faster than A and D',async page=>{
+      await page.locator('#start').click();
+      await page.evaluate(()=>window.__probe.run('playerX=640'));
+      await page.locator('#arena').focus();
+      await page.keyboard.down('ArrowRight');await page.clock.runFor(200);await page.keyboard.up('ArrowRight');
+      const arrowDelta=await page.evaluate(()=>window.__probe.run('playerX-640'));
+      await page.evaluate(()=>window.__probe.run('playerX=640'));
+      await page.keyboard.down('d');await page.clock.runFor(200);await page.keyboard.up('d');
+      const wasdDelta=await page.evaluate(()=>window.__probe.run('playerX-640'));
+      assert.ok(Math.abs(arrowDelta/wasdDelta-5)<.05,`expected 5x arrow movement, got ${arrowDelta}/${wasdDelta}`);
+      const rightBound=await page.locator('#arena').evaluate(el=>el.clientWidth-24);
+      assert.ok(await page.evaluate(()=>window.__probe.run('playerX'))<=rightBound);
+    });
     await check('unavailable storage does not disable local play',async page=>{
       await page.locator('#start').click();
       await page.evaluate(()=>window.__probe.run('score=250; endGame()'));
