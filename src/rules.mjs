@@ -206,6 +206,18 @@ export function formatClock(seconds) {
   return `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
 }
 
+export function partitionReportRecords(records, outcomes) {
+  const groups = {unreflected: [], reflected: [], unknown: []};
+  const seen = new Set();
+  for (const record of records) {
+    if (!record?.id || seen.has(record.id)) continue;
+    seen.add(record.id);
+    const status = outcomes.get(record.id);
+    groups[status === 'unreflected' ? 'unreflected' : status === 'reflected' ? 'reflected' : 'unknown'].push(record);
+  }
+  return groups;
+}
+
 export function outcomeAfterMiss(health, damage = 10) {
   const next = Math.max(0, health - damage);
   return {health: next, ended: next === 0};

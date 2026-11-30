@@ -73,11 +73,15 @@ export async function audit(base) {
       assert.equal(await page.locator('#arena').getAttribute('aria-label'),en?'Patchkite game field':'Игровое поле Patchkite');
       assert.match(await page.locator('#wave-count').textContent(),/^60 CVE/);
       await page.locator('#start').click();
-      await page.evaluate(()=>window.__probe.run('score=250;hits=1;reflected=[records[0]];endGame()'));
+      await page.evaluate(()=>window.__probe.run(`wave=[{id:'CVE-2022-10001'},{id:'CVE-2022-10002'},{id:'CVE-2022-10003'}];spawnRequired=3;outcomes=new Map([['CVE-2022-10001','reflected'],['CVE-2022-10002','unreflected']]);reflected=[wave[0]];score=250;hits=1;endGame()`));
       await page.locator('#lang').click();
       assert.equal(await page.locator('#overlay > strong').textContent(),initial==='ru'?'Защита завершена':'Defense complete');
       assert.match(await page.locator('#controls-desktop').textContent(),/250/);
-      assert.equal(await page.locator('#round-report > strong').textContent(),initial==='ru'?'ОТРАЖЁННЫЕ CVE':'REFLECTED CVEs');
+      assert.equal(await page.locator('#round-report > strong').textContent(),initial==='ru'?'ОТЧЁТ РАУНДА':'ROUND REPORT');
+      const sections=page.locator('#round-report > section');
+      assert.deepEqual(await sections.locator('h3').allTextContents(),initial==='ru'?['НЕ ОТРАЖЕНЫ — ПРОПУСКИ (1)','ОТРАЖЁННЫЕ CVE (1)','ИСХОД НЕИЗВЕСТЕН (1)']:['NOT REFLECTED — MISSED (1)','REFLECTED CVEs (1)','OUTCOME UNKNOWN (1)']);
+      assert.deepEqual(await sections.locator('a').allTextContents(),['CVE-2022-10002','CVE-2022-10001','CVE-2022-10003']);
+      assert.equal(await sections.nth(0).getAttribute('class'),'report-section report-unreflected');
     });
     await check('year loading stops the old round and rejects stale responses',async page=>{
       await page.locator('#start').click();await page.clock.runFor(1000);
