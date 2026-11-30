@@ -11,6 +11,12 @@ const approvedLinks = new Set([
   'https://de1ayer.github.io/delayer.org/about/',
   'https://de1ayer.github.io/delayer.ru/about/',
   './styles.css',
+  '../favicon.svg',
+  '../favicon.ico',
+  '../favicon-16.png',
+  '../favicon-32.png',
+  '../favicon-48.png',
+  '../favicon-180.png',
   '../',
 ]);
 
@@ -27,13 +33,19 @@ test(`${language} contact page keeps approved copy, links, and project-site reso
   assert.match(html, /href="\.\/styles\.css"/);
   assert.match(html, /src="\.\/about\.js"/);
   const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
-  assert.equal(hrefs.length, 9);
+  assert.equal(hrefs.length, 15);
   for (const href of hrefs) assert.ok(approvedLinks.has(href), `unexpected link: ${href}`);
+  for (const href of ['../favicon.svg', '../favicon.ico', '../favicon-16.png', '../favicon-32.png', '../favicon-48.png', '../favicon-180.png']) {
+    assert.ok(hrefs.includes(href), `missing favicon link: ${href}`);
+  }
   assert.match(html, /www\.linkedin\.com\/in\/de1ayer/);
   assert.match(script, /endsWith\('github\.io'\)/);
   assert.match(css, /:focus-visible/);
   assert.match(css, /@media\(max-width:520px\)/);
   assert.match(root, /href="about\/"/);
+  for (const href of ['favicon.svg', 'favicon.ico', 'favicon-16.png', 'favicon-32.png', 'favicon-48.png', 'favicon-180.png']) {
+    assert.ok(root.includes(`href="${href}"`), `missing root favicon link: ${href}`);
+  }
   assert.match(root, /Patchkite|CVE/);
   for (const [hostname, pathname, expectedBase] of [
     ['de1ayer.github.io', '/delayer.ru/about/', '/delayer.ru'],
