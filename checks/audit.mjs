@@ -71,6 +71,12 @@ export async function audit(base) {
       assert.ok(Math.abs(combinedDelta/wasdDelta-5)<.5,`same-direction aliases must not stack: ${combinedDelta}/${wasdDelta}`);
       const rightBound=await page.locator('#arena').evaluate(el=>el.clientWidth-24);
       assert.ok(await page.evaluate(()=>window.__probe.run('playerX'))<=rightBound);
+      await page.evaluate(()=>window.__probe.run('playerX=canvas.clientWidth-29'));
+      await page.keyboard.down('ArrowRight');await page.clock.runFor(200);await page.keyboard.up('ArrowRight');
+      assert.equal(await page.evaluate(()=>window.__probe.run('playerX')),rightBound,'right arrow clamps at right edge');
+      await page.evaluate(()=>window.__probe.run('playerX=29'));
+      await page.keyboard.down('ArrowLeft');await page.clock.runFor(200);await page.keyboard.up('ArrowLeft');
+      assert.equal(await page.evaluate(()=>window.__probe.run('playerX')),24,'left arrow clamps at left edge');
     });
     await check('unavailable storage does not disable local play',async page=>{
       await page.locator('#start').click();
