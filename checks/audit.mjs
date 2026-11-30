@@ -57,13 +57,13 @@ export async function audit(base) {
     });
     await check('arrow keys move the kite five times faster than A and D',async page=>{
       await page.locator('#start').click();
-      await page.evaluate(()=>window.__probe.run('playerX=640'));
+      await page.evaluate(()=>window.__probe.run('playerX=canvas.clientWidth/2'));
       await page.locator('#arena').focus();
       await page.keyboard.down('ArrowRight');await page.clock.runFor(200);await page.keyboard.up('ArrowRight');
-      const arrowDelta=await page.evaluate(()=>window.__probe.run('playerX-640'));
-      await page.evaluate(()=>window.__probe.run('playerX=640'));
+      const arrowDelta=await page.evaluate(()=>window.__probe.run('playerX-canvas.clientWidth/2'));
+      await page.evaluate(()=>window.__probe.run('playerX=canvas.clientWidth/2'));
       await page.keyboard.down('d');await page.clock.runFor(200);await page.keyboard.up('d');
-      const wasdDelta=await page.evaluate(()=>window.__probe.run('playerX-640'));
+      const wasdDelta=await page.evaluate(()=>window.__probe.run('playerX-canvas.clientWidth/2'));
       assert.ok(Math.abs(arrowDelta/wasdDelta-5)<.05,`expected 5x arrow movement, got ${arrowDelta}/${wasdDelta}`);
       const rightBound=await page.locator('#arena').evaluate(el=>el.clientWidth-24);
       assert.ok(await page.evaluate(()=>window.__probe.run('playerX'))<=rightBound);

@@ -146,9 +146,9 @@ export function pointerKitePosition(width, pointerX) {
   return Math.max(24, Math.min(width - 24, pointerX));
 }
 
-export function moveKite(currentX, width, seconds, direction) {
-  if (![currentX, width, seconds, direction].every(Number.isFinite) || width <= 0 || seconds < 0) throw new RangeError('invalid kite movement input');
-  return pointerKitePosition(width, currentX + Math.sign(direction) * kiteSpeed(width) * seconds);
+export function moveKite(currentX, width, seconds, direction, speedMultiplier = 1) {
+  if (![currentX, width, seconds, direction, speedMultiplier].every(Number.isFinite) || width <= 0 || seconds < 0 || speedMultiplier <= 0) throw new RangeError('invalid kite movement input');
+  return pointerKitePosition(width, currentX + Math.sign(direction) * kiteSpeed(width) * seconds * speedMultiplier);
 }
 
 export function threatTuning(waveLength) {
