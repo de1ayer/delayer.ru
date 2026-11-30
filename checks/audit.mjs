@@ -55,6 +55,33 @@ export async function audit(base) {
       await page.keyboard.down('a');await page.clock.runFor(200);await page.keyboard.up('a');
       assert.ok(await page.evaluate(()=>window.__probe.run('playerX'))<afterBlur,'A moves in the arena');
     });
+    await check('arrow keys move the kite five times faster than A and D',async page=>{
+      await page.locator('#start').click();
+      await page.evaluate(()=>window.__probe.run('playerX=canvas.clientWidth/2'));
+      await page.locator('#arena').focus();
+      await page.keyboard.down('ArrowRight');await page.clock.runFor(500);await page.keyboard.up('ArrowRight');
+      const arrowDelta=await page.evaluate(()=>window.__probe.run('playerX-canvas.clientWidth/2'));
+      await page.evaluate(()=>window.__probe.run('playerX=canvas.clientWidth/2'));
+      await page.keyboard.down('d');await page.clock.runFor(500);await page.keyboard.up('d');
+      const wasdDelta=await page.evaluate(()=>window.__probe.run('playerX-canvas.clientWidth/2'));
+      assert.ok(Math.abs(arrowDelta/wasdDelta-5)<.5,`expected 5x arrow movement, got ${arrowDelta}/${wasdDelta}`);
+      await page.evaluate(()=>window.__probe.run('playerX=canvas.clientWidth/2'));
+      await page.keyboard.down('ArrowLeft');await page.clock.runFor(500);await page.keyboard.up('ArrowLeft');
+      const arrowLeftDelta=await page.evaluate(()=>window.__probe.run('canvas.clientWidth/2-playerX'));
+      assert.ok(Math.abs(arrowLeftDelta/wasdDelta-5)<.5,`expected 5x ArrowLeft movement, got ${arrowLeftDelta}/${wasdDelta}`);
+      await page.evaluate(()=>window.__probe.run('playerX=canvas.clientWidth/2'));
+      await page.keyboard.down('ArrowRight');await page.keyboard.down('d');await page.clock.runFor(500);await page.keyboard.up('d');await page.keyboard.up('ArrowRight');
+      const combinedDelta=await page.evaluate(()=>window.__probe.run('playerX-canvas.clientWidth/2'));
+      assert.ok(Math.abs(combinedDelta/wasdDelta-5)<.5,`same-direction aliases must not stack: ${combinedDelta}/${wasdDelta}`);
+      const rightBound=await page.locator('#arena').evaluate(el=>el.clientWidth-24);
+      assert.ok(await page.evaluate(()=>window.__probe.run('playerX'))<=rightBound);
+      await page.evaluate(()=>window.__probe.run('playerX=canvas.clientWidth-29'));
+      await page.keyboard.down('ArrowRight');await page.clock.runFor(200);await page.keyboard.up('ArrowRight');
+      assert.equal(await page.evaluate(()=>window.__probe.run('playerX')),rightBound,'right arrow clamps at right edge');
+      await page.evaluate(()=>window.__probe.run('playerX=29'));
+      await page.keyboard.down('ArrowLeft');await page.clock.runFor(200);await page.keyboard.up('ArrowLeft');
+      assert.equal(await page.evaluate(()=>window.__probe.run('playerX')),24,'left arrow clamps at left edge');
+    });
     await check('unavailable storage does not disable local play',async page=>{
       await page.locator('#start').click();
       await page.evaluate(()=>window.__probe.run('score=250; endGame()'));
