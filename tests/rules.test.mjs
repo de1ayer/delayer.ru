@@ -81,12 +81,19 @@ test('touch and pointer input place the kite inside the playfield', () => {
   assert.equal(moveKite(195, 390, 0.25, 1), 213.5);
 });
 
-test('keyboard movement is exactly one tenth of the former rate, responsive and bounded', () => {
-  for (const width of [390,768,1280,1920]) assert.ok(Math.abs(kiteSpeed(width)-Math.max(740,width*1.35)/10)<1e-9);
-  assert.equal(moveKite(195,390,.1,-1),187.6);
-  assert.equal(moveKite(195,390,.1,1),202.4);
-  assert.equal(moveKite(195,390,10,-1),24);
-  assert.equal(moveKite(195,390,10,1),366);
+test('arrow-key movement is five times the current keyboard baseline and remains bounded', () => {
+  for (const width of [390,768,1280,1920]) {
+    const center=width/2,seconds=.1;
+    const baselineLeft=center-moveKite(center,width,seconds,-1);
+    const baselineRight=moveKite(center,width,seconds,1)-center;
+    const arrowLeft=center-moveKite(center,width,seconds,-1,5);
+    const arrowRight=moveKite(center,width,seconds,1,5)-center;
+    assert.ok(Math.abs(arrowLeft/baselineLeft-5)<1e-9);
+    assert.ok(Math.abs(arrowRight/baselineRight-5)<1e-9);
+    assert.equal(arrowLeft,arrowRight,'left and right arrow movement is symmetric');
+  }
+  assert.equal(moveKite(195,390,10,-1,5),24);
+  assert.equal(moveKite(195,390,10,1,5),366);
 });
 
 test('CVSS labels show only the available score and a neutral marker when absent', () => {
