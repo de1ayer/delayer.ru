@@ -20,7 +20,7 @@
 ## Разработка и проверки
 - Для просмотра запускай HTTP-сервер из корня (например, `python3 -m http.server 8000 --bind 127.0.0.1`); не используй `file://`.
 - Проверки: `python3 -m unittest discover -s tests -v`; `node --test tests/rules.test.mjs tests/about.test.mjs`; `node --check src/app.mjs`; `node --check src/rules.mjs`.
-- Browser smoke: `npm ci`, установка Playwright Chromium и `npm run test:browser`; сервер по умолчанию слушает `127.0.0.1:8768` (`PATCHKITE_PORT` позволяет задать другой порт). Порт 8000 выше — только пример для локального просмотра. Точные команды сверяй с `package.json` и `.github/workflows/pages.yml`; CI использует Node 22. PR job `checks` — проверочный, Pages deploy при pull request пропускается.
+- Browser smoke: `npm ci`, установка Playwright Chromium и `npm run test:browser`. Перед тестом отдельно запусти сервер в другом терминале: по умолчанию он должен слушать `127.0.0.1:8768` (или задай `PATCHKITE_PORT` в соответствии с портом сервера). Порт 8000 выше — только пример для локального просмотра. Точные команды сверяй с `package.json` и `.github/workflows/pages.yml`; CI использует Node 22. PR job `checks` — проверочный, Pages deploy при pull request пропускается.
 - Добавляй регрессионные тесты для новых правил. Не объявляй тест пройденным без реального результата.
 
 ## PR и публикация
