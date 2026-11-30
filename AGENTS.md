@@ -13,14 +13,14 @@
 
 ## CVE-данные
 - Зафиксированный baseline — CVE List V5 snapshot `cve_2026-11-27_1200Z`. Год определяется CVE-ID; `datePublished` — дата публикации источника. Включаются `PUBLISHED`, `REJECTED` исключаются.
-- CVSS берётся из метрик CNA в CVE List V5 с приоритетом 4.0 → 3.1 → 3.0 → 2.0. При отсутствии метрики score равен `null`; не выводи score из описания и не подменяй источник NVD.
+- Для новых сборок CVSS берётся из метрик CNA в CVE List V5 с приоритетом 4.0 → 3.1 → 3.0 → 2.0. Закреплённые assets были собраны до исправления приоритета между metric entries и после него не пересобирались, поэтому их значения могут отличаться от результата текущего parser. При отсутствии метрики score равен `null`; не выводи score из описания и не подменяй источник NVD.
 - Срез 2026 неполон (cutoff 2026-11-27). Не смешивай snapshot/release и не пересобирай закреплённые assets при изменении UI без отдельной задачи. Согласованное обновление данных должно использовать новый immutable release и проверять diff, дубликаты, ID/year, метаданные и checksum.
 - Неизвестный статус CVE сам по себе не означает «не отражён»; следуй явной схеме и правилам приложения.
 
 ## Разработка и проверки
 - Для просмотра запускай HTTP-сервер из корня (например, `python3 -m http.server 8000 --bind 127.0.0.1`); не используй `file://`.
 - Проверки: `python3 -m unittest discover -s tests -v`; `node --test tests/rules.test.mjs tests/about.test.mjs`; `node --check src/app.mjs`; `node --check src/rules.mjs`.
-- Browser smoke: `npm ci`, установка Playwright Chromium и `npm run test:browser`. Точные команды сверяй с `package.json` и `.github/workflows/pages.yml`; CI использует Node 22. PR job `checks` — проверочный, Pages deploy при pull request пропускается.
+- Browser smoke: `npm ci`, установка Playwright Chromium и `npm run test:browser`; сервер по умолчанию слушает `127.0.0.1:8768` (`PATCHKITE_PORT` позволяет задать другой порт). Порт 8000 выше — только пример для локального просмотра. Точные команды сверяй с `package.json` и `.github/workflows/pages.yml`; CI использует Node 22. PR job `checks` — проверочный, Pages deploy при pull request пропускается.
 - Добавляй регрессионные тесты для новых правил. Не объявляй тест пройденным без реального результата.
 
 ## PR и публикация
