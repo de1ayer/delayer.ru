@@ -81,6 +81,8 @@ export async function audit(base) {
       const sections=page.locator('#round-report > section');
       assert.deepEqual(await sections.locator('h3').allTextContents(),initial==='ru'?['НЕ ОТРАЖЕНЫ — ПРОПУСКИ (1)','ОТРАЖЁННЫЕ CVE (1)','ИСХОД НЕИЗВЕСТЕН (1)']:['NOT REFLECTED — MISSED (1)','REFLECTED CVEs (1)','OUTCOME UNKNOWN (1)']);
       assert.deepEqual(await sections.locator('a').allTextContents(),['CVE-2022-10002','CVE-2022-10001','CVE-2022-10003']);
+      assert.deepEqual(await sections.first().locator('th').allTextContents(),initial==='ru'?['CVE','Результат']:['CVE','Outcome']);
+      assert.equal(await sections.first().locator('th').first().getAttribute('scope'),'col');
       assert.equal(await sections.nth(0).getAttribute('class'),'report-section report-unreflected');
     });
     await check('year loading stops the old round and rejects stale responses',async page=>{

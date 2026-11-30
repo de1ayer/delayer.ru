@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {waveCount, chooseWave, isCriticalPixel, outcomeAfterMiss, formatClock, kiteSpeed, moveKite, pointerKitePosition, threatTuning, impactEffectFrame, scheduledWaveCount, buildWaveQueue, spawnTimes, createServerHealth, damageServer, missedThreatDamage, indicatorColor, cvssLabel, cvssTargetColor, rackIndexAt, rackLayout, fallingSpeed, partitionReportRecords} from '../src/rules.mjs';
+import {waveCount, chooseWave, isCriticalPixel, outcomeAfterMiss, formatClock, kiteSpeed, moveKite, pointerKitePosition, threatTuning, impactEffectFrame, scheduledWaveCount, buildWaveQueue, spawnTimes, createServerHealth, damageServer, missedThreatDamage, indicatorColor, cvssLabel, cvssTargetColor, rackIndexAt, rackLayout, fallingSpeed, partitionReportRecords, recordReportOutcome} from '../src/rules.mjs';
 const records = [
   {id:'CVE-2022-00001', cvss:{score:9.8}},
   {id:'CVE-2022-00002', cvss:{score:8.1}},
@@ -317,4 +317,8 @@ test('round report partitions each CVE exactly once and keeps unresolved outcome
   assert.deepEqual(result.reflected.map(record => record.id), ['CVE-2022-00001']);
   assert.deepEqual(result.unknown.map(record => record.id), ['CVE-2022-00003', 'CVE-2022-00004']);
   assert.equal([...result.unreflected, ...result.reflected, ...result.unknown].length, 4);
+  const repeated = new Map();
+  recordReportOutcome(repeated, 'CVE-2022-00002', 'unreflected');
+  recordReportOutcome(repeated, 'CVE-2022-00002', 'reflected');
+  assert.equal(repeated.get('CVE-2022-00002'), 'unreflected');
 });

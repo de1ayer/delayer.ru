@@ -206,6 +206,10 @@ export function formatClock(seconds) {
   return `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
 }
 
+export function recordReportOutcome(outcomes, id, status) {
+  if (status === 'unreflected' || outcomes.get(id) !== 'unreflected') outcomes.set(id, status);
+}
+
 export function partitionReportRecords(records, outcomes) {
   const groups = {unreflected: [], reflected: [], unknown: []};
   const seen = new Set();
