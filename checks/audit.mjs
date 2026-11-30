@@ -66,6 +66,10 @@ export async function audit(base) {
       const wasdDelta=await page.evaluate(()=>window.__probe.run('playerX-canvas.clientWidth/2'));
       assert.ok(Math.abs(arrowDelta/wasdDelta-5)<.5,`expected 5x arrow movement, got ${arrowDelta}/${wasdDelta}`);
       await page.evaluate(()=>window.__probe.run('playerX=canvas.clientWidth/2'));
+      await page.keyboard.down('ArrowLeft');await page.clock.runFor(500);await page.keyboard.up('ArrowLeft');
+      const arrowLeftDelta=await page.evaluate(()=>window.__probe.run('canvas.clientWidth/2-playerX'));
+      assert.ok(Math.abs(arrowLeftDelta/wasdDelta-5)<.5,`expected 5x ArrowLeft movement, got ${arrowLeftDelta}/${wasdDelta}`);
+      await page.evaluate(()=>window.__probe.run('playerX=canvas.clientWidth/2'));
       await page.keyboard.down('ArrowRight');await page.keyboard.down('d');await page.clock.runFor(500);await page.keyboard.up('d');await page.keyboard.up('ArrowRight');
       const combinedDelta=await page.evaluate(()=>window.__probe.run('playerX-canvas.clientWidth/2'));
       assert.ok(Math.abs(combinedDelta/wasdDelta-5)<.5,`same-direction aliases must not stack: ${combinedDelta}/${wasdDelta}`);
