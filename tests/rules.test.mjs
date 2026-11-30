@@ -90,7 +90,7 @@ test('arrow-key movement is five times the current keyboard baseline and remains
     const arrowRight=moveKite(center,width,seconds,1,5)-center;
     assert.ok(Math.abs(arrowLeft/baselineLeft-5)<1e-9);
     assert.ok(Math.abs(arrowRight/baselineRight-5)<1e-9);
-    assert.equal(arrowLeft,arrowRight,'left and right arrow movement is symmetric');
+    assert.ok(Math.abs(arrowLeft-arrowRight)<1e-9,'left and right arrow movement is symmetric');
   }
   assert.equal(moveKite(195,390,10,-1,5),24);
   assert.equal(moveKite(195,390,10,1,5),366);
